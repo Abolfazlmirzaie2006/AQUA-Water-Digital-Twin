@@ -1,0 +1,16 @@
+> Legacy V0.2 SCL reference only. The user programs LAD; preserve the existing PLC and DB_Twin. Use the root README and run_plc.cmd for V0.2.2.
+
+# TIA V21 + PLCSIM Advanced V8.0
+
+1. Create a supported S7-1500 CPU and choose its matching firmware. Configure a non-conflicting isolated TCP/IP network. Example PLC 192.168.0.10/24, virtual adapter 192.168.0.100/24.
+2. Start PLCSIM Advanced using TCP/IP Single Adapter (or Multiple Adapter). Use Siemens PLCSIM Virtual Ethernet Adapter when downloading. Enable OPC UA in CPU properties; configure access/security and standard SIMATIC server interface, and allow DB access. For the existing unsecured anonymous Python client use only an isolated simulation network, never a real plant.
+3. Generate DB_Twin from the SCL source. Create PID_Compact technology object PID_Level in TIA (V3 if supported). Configure physical quantity level or percentage, input Input (REAL), Config.InputPerOn=FALSE, output Output (REAL), PV range 0–100%, output range 0–100%, normal action (increasing output increases level, no inversion), setpoint range 0–95% if available.
+4. Create OB30, 100 ms, SCL. Use OB30_call.txt; the native technology object call must be generated/verified in TIA. Call it once every OB30 execution. Never use EN as a run/stop switch for PID_Compact.
+5. For simulation set PID_Level.CycleTime.EnEstimation=FALSE, CycleTime.EnMonitoring=FALSE, CycleTime.Value=0.1 (seconds) as start values in the technology object DB; confirm the actual fields in the selected version. Siemens V21 explicitly recommends these changes for simulation clock jitter, not for real PLCs.
+6. Compile/download/RUN. Browse OPC UA with UaExpert and obtain eight actual NodeIds; paste into opcua_nodes.json. Writable: LevelPct, MotorRPM, InletLPM, OutletLPM, Heartbeat, SetpointPct, Enable. Read-only for Python: SpeedCmd. Other DB fields are PLC internal diagnostics, not required for Python. Do not guess namespace numbers. 
+7. PowerShell from project folder: `$env:TWIN_MODE = 'plc'`; `& '.\.venv\Scripts\python.exe' -m uvicorn main:app --host 127.0.0.1 --port 8000`. Open http://127.0.0.1:8000. Click Start only after data is flowing. With Permit TRUE, use the TIA commissioning dialog to choose Automatic (Mode 3), or run tuning. While Permit FALSE, ManualEnable forces manual zero and the commissioning dialog cannot change mode. Stop or loss of heartbeat forces SpeedCmd=0; after the permit returns the prior Mode can resume automatically in this simulation. If PIDError is TRUE, inspect PIDErrorBits and pulse ErrorAck from a TIA watch table once the cause is fixed.
+8. Confirm closed-loop response, valve disturbance and stop/lost communication. PID tuning and integration are not tested here. Do not use this logic to operate real equipment.
+
+Official references: https://docs.tia.siemens.cloud/r/simatic_s7_1500_et_200mp_manual_collection_enus_21/comprehensive-information/technology-function-manuals/pid-control/using-pid_compact/pid_compact-as-of-v2/simulating-pid_compact-as-of-v2-with-plcsim
+
+https://docs.tia.siemens.cloud/r/simatic_s7_1500_et_200mp_manual_collection_enus_21/comprehensive-information/cpu-function-manuals/s7-plcsim-advanced/communication-paths/communication

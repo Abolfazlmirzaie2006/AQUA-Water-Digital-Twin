@@ -1,0 +1,24 @@
+DATA_BLOCK "DB_Twin"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.2
+   VAR
+      LevelPct : Real := 60.0;
+      MotorRPM : Real;
+      InletLPM : Real;
+      OutletLPM : Real;
+      Heartbeat : Int;
+      SpeedCmd : Real;
+      SetpointPct : Real := 65.0;
+      Enable : Bool := FALSE;
+      CommOK : Bool;
+      PreviousHeartbeat : Int;
+      MissedCycles : Int := 20;
+      Permit : Bool;
+      PIDOutput : Real;
+      PIDState : Int;
+      PIDError : Bool;
+      PIDErrorBits : DWord;
+      ErrorAck : Bool;
+   END_VAR
+BEGIN
+END_DATA_BLOCK

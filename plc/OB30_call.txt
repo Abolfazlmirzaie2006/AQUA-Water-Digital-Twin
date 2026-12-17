@@ -1,0 +1,30 @@
+// OB30 SCL body, 100 ms. Create PID_Level as a Siemens PID_Compact
+// technology object first. Generate the call in TIA if the selected interface differs.
+// This is an instructional simulation, not safety-rated logic.
+IF "DB_Twin".Heartbeat <> "DB_Twin".PreviousHeartbeat THEN
+    "DB_Twin".PreviousHeartbeat := "DB_Twin".Heartbeat;
+    "DB_Twin".MissedCycles := 0;
+ELSIF "DB_Twin".MissedCycles < 20 THEN
+    "DB_Twin".MissedCycles := "DB_Twin".MissedCycles + 1;
+END_IF;
+"DB_Twin".CommOK := "DB_Twin".MissedCycles < 20;
+"DB_Twin".Permit := "DB_Twin".Enable AND "DB_Twin".CommOK
+    AND ("DB_Twin".LevelPct >= 0.0) AND ("DB_Twin".LevelPct < 98.0);
+
+// Always call the technology object, even when stopped.
+// ManualEnable holds zero while disabled. When enabled, use commissioning
+// to select Automatic or start tuning. Configure Mode = 3 for normal operation.
+"PID_Level"(Setpoint := LIMIT(MN := 0.0, IN := "DB_Twin".SetpointPct, MX := 95.0),
+            Input := "DB_Twin".LevelPct,
+            ManualEnable := NOT "DB_Twin".Permit,
+            ManualValue := 0.0,
+            ErrorAck := "DB_Twin".ErrorAck,
+            Output => "DB_Twin".PIDOutput,
+            State => "DB_Twin".PIDState,
+            Error => "DB_Twin".PIDError,
+            ErrorBits => "DB_Twin".PIDErrorBits);
+IF "DB_Twin".Permit AND NOT "DB_Twin".PIDError THEN
+    "DB_Twin".SpeedCmd := LIMIT(MN := 0.0, IN := "DB_Twin".PIDOutput, MX := 100.0);
+ELSE
+    "DB_Twin".SpeedCmd := 0.0;
+END_IF;
